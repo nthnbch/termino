@@ -1,0 +1,192 @@
+import AppKit
+import IOKit.pwr_mgt
+
+// MARK: - View
+
+final class TerminoView: NSView {
+    let engine: TerminoEngine
+    private var timer: Timer?
+    private var last = CACurrentMediaTime()
+
+    init(count: Int) {
+        engine = TerminoEngine(count: count)
+        super.init(frame: NSRect(x: 0, y: 0, width: 1280, height: 800))
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+    override var acceptsFirstResponder: Bool { true }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        engine.layout(bounds)
+        needsDisplay = true
+    }
+
+    override func viewDidMoveToWindow() {
+        timer?.invalidate()
+        guard window != nil else { return }
+        last = CACurrentMediaTime()
+        let t = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in self?.step() }
+        t.tolerance = 0.01
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    private func step() {
+        let now = CACurrentMediaTime()
+        let dt = min(now - last, 0.1)
+        last = now
+        guard window?.occlusionState.contains(.visible) == true else { return }
+        for r in engine.tick(dt) { setNeedsDisplay(r) }
+    }
+
+    override func draw(_ dirtyRect: NSRect) { engine.draw(dirtyRect) }
+
+    func setCount(_ n: Int) {
+        engine.setCount(n)
+        UserDefaults.standard.set(n, forKey: "panes")
+        needsDisplay = true
+    }
+
+    func shuffle() {
+        engine.shuffle()
+        needsDisplay = true
+    }
+
+    override func keyDown(with event: NSEvent) {
+        switch event.charactersIgnoringModifiers ?? "" {
+        case "1", "2", "3", "4", "5", "6": setCount(Int(event.charactersIgnoringModifiers!)!)
+        case "r": shuffle()
+        case "f": window?.toggleFullScreen(nil)
+        case "\u{1B}": if window?.styleMask.contains(.fullScreen) == true { window?.toggleFullScreen(nil) }
+        default: super.keyDown(with: event)
+        }
+    }
+}
+
+// MARK: - App
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
+    var window: NSWindow!
+    var view: TerminoView!
+    var assertion: IOPMAssertionID = 0
+    let defaults = UserDefaults.standard
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        defaults.register(defaults: ["panes": 6, "keepAwake": true])
+        var count = defaults.integer(forKey: "panes")
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--panes"), i + 1 < args.count, let c = Int(args[i + 1]) { count = c }
+        view = TerminoView(count: count)
+
+        window = NSWindow(contentRect: view.frame, styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                          backing: .buffered, defer: false)
+        window.title = "Termino"
+        window.contentView = view
+        window.backgroundColor = .black
+        window.collectionBehavior = [.fullScreenPrimary]
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.setFrameAutosaveName("TerminoMain")
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(view)
+
+        buildMenu()
+        setAwake(defaults.bool(forKey: "keepAwake"))
+        NSApp.activate(ignoringOtherApps: true)
+
+        if args.contains("--fullscreen") || defaults.bool(forKey: "fullscreen") {
+            DispatchQueue.main.async { self.window.toggleFullScreen(nil) }
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
+    func applicationWillTerminate(_ n: Notification) { setAwake(false) }
+
+    func windowDidEnterFullScreen(_ n: Notification) {
+        defaults.set(true, forKey: "fullscreen")
+        NSCursor.setHiddenUntilMouseMoves(true)
+    }
+    func windowDidExitFullScreen(_ n: Notification) { defaults.set(false, forKey: "fullscreen") }
+
+    // MARK: Actions
+
+    @objc func chooseCount(_ sender: NSMenuItem) { view.setCount(sender.tag) }
+    @objc func shuffle(_ sender: Any?) { view.shuffle() }
+    @objc func toggleAwake(_ sender: NSMenuItem) {
+        let on = assertion == 0
+        setAwake(on)
+        defaults.set(on, forKey: "keepAwake")
+    }
+
+    func setAwake(_ on: Bool) {
+        if on, assertion == 0 {
+            IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
+                                        IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                                        "Termino is running" as CFString, &assertion)
+        } else if !on, assertion != 0 {
+            IOPMAssertionRelease(assertion)
+            assertion = 0
+        }
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(chooseCount(_:)) { item.state = item.tag == view.engine.count ? .on : .off }
+        if item.action == #selector(toggleAwake(_:)) { item.state = assertion != 0 ? .on : .off }
+        return true
+    }
+
+    // MARK: Menu
+
+    func buildMenu() {
+        let main = NSMenu()
+        func submenu(_ title: String) -> NSMenu {
+            let item = NSMenuItem(); main.addItem(item)
+            let m = NSMenu(title: title); item.submenu = m
+            return m
+        }
+        let app = submenu("Termino")
+        app.addItem(withTitle: "About Termino", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(.separator())
+        app.addItem(withTitle: "Hide Termino", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(.separator())
+        app.addItem(withTitle: "Quit Termino", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+
+        let v = submenu("View")
+        for n in 1...6 {
+            let it = NSMenuItem(title: n == 1 ? "1 Terminal" : "\(n) Terminals", action: #selector(chooseCount(_:)), keyEquivalent: "\(n)")
+            it.tag = n; it.target = self
+            v.addItem(it)
+        }
+        v.addItem(.separator())
+        let sh = NSMenuItem(title: "Shuffle Scenes", action: #selector(shuffle(_:)), keyEquivalent: "r")
+        sh.target = self; v.addItem(sh)
+        let aw = NSMenuItem(title: "Keep Mac Awake", action: #selector(toggleAwake(_:)), keyEquivalent: "")
+        aw.target = self; v.addItem(aw)
+        v.addItem(.separator())
+        let fs = NSMenuItem(title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+        fs.keyEquivalentModifierMask = [.control, .command]
+        v.addItem(fs)
+        NSApp.mainMenu = main
+    }
+}
+
+// MARK: - Entry point
+
+let args = CommandLine.arguments
+if let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count {
+    // termino --snapshot out.png [panes] [width height]
+    let n = args.count > i + 2 ? Int(args[i + 2]) ?? 6 : 6
+    let w = args.count > i + 3 ? Int(args[i + 3]) ?? 1600 : 1600
+    let h = args.count > i + 4 ? Int(args[i + 4]) ?? 900 : 900
+    _ = NSApplication.shared
+    TerminoEngine(count: n).snapshot(width: w, height: h, to: args[i + 1])
+    exit(0)
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(.regular)
+app.run()
