@@ -9,7 +9,7 @@ Launch it full screen and look productive. It also installs as a **screen saver*
 ## Features
 
 - 1–6 terminals at once (`⌘1`…`⌘6`), laid out like iTerm2 split panes
-- 10 different scenarios (one pane is always Claude Code), sober default themes (blacks and blues), each pane distinct
+- 10 different scenarios (one pane is always Claude Code, and another one sits idle: shell history and a blinking cursor, as if nobody touches it), sober default themes (blacks and blues), each pane distinct
 - Drag the dividers to resize panes (double-click a divider to reset); click the `⋯` button or right-click a pane to pick its color (13 themes)
 - Believable output: human typing rhythm, occasional typos, spinners, progress bars, stack traces, diffs, real timestamps — no Matrix rain
 - Panes start already "busy", the focus moves between panes, cursors blink

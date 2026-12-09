@@ -1,7 +1,7 @@
 import Foundation
 
 /// Everyday zsh session: git, ls, grep, tests, installs...
-final class ShellScenario: ScenarioBase {
+class ShellScenario: ScenarioBase {
     lazy var sh = Shell(pick([.zsh, .zsh, .zsh, .starship]), proj: proj)
 
     override func next(at: Date) -> [Act] {
@@ -16,7 +16,7 @@ final class ShellScenario: ScenarioBase {
         b.cmd(c)
     }
 
-    private func story(_ b: inout B) {
+    func story(_ b: inout B) {
         switch ri(0...13) {
         case 0, 1: gitStatus(&b)
         case 2: edit(&b)
@@ -223,6 +223,18 @@ final class ShellScenario: ScenarioBase {
             b.add("Switched to a new branch '\(nb)'")
             sh.branch = nb
         }
+    }
+}
+
+/// A terminal nobody is touching: a screenful of shell history, then a prompt and a blinking cursor, forever.
+final class IdleScenario: ShellScenario {
+    override func next(at: Date) -> [Act] {
+        var b = B(at)
+        for _ in 0..<ri(5...7) { story(&b) }
+        b.title("-zsh")
+        b.prompt(sh.lines(), think: 0...0)
+        let history = b.acts.map { Act($0.op, 0) }
+        return history + [Act(.nop, 86_400)]
     }
 }
 

@@ -11,6 +11,11 @@ final class TerminoView: NSView {
     init(count: Int) {
         engine = TerminoEngine(count: count)
         super.init(frame: NSRect(x: 0, y: 0, width: 1280, height: 800))
+        wantsLayer = true
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
+        layer?.isOpaque = true
+        layer?.contentsFormat = .RGBA8Uint
+        layer?.drawsAsynchronously = false
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -147,6 +152,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         window.title = "Termino"
         window.contentView = view
         window.backgroundColor = .black
+        window.colorSpace = .sRGB
+        window.isOpaque = true
         window.collectionBehavior = [.fullScreenPrimary]
         window.isReleasedWhenClosed = false
         window.delegate = self

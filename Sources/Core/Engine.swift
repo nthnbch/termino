@@ -67,7 +67,7 @@ final class Pane {
         switch op {
         case .add(let l):
             lines.append(l)
-            if lines.count > 400 { lines.removeFirst(100) }
+            if lines.count > 250 { lines.removeFirst(100) }
         case .key(let ch):
             if lines.isEmpty { lines.append([]) }
             let last = lines.count - 1
@@ -182,9 +182,11 @@ final class TerminoEngine {
     func shuffle() { rebuild() }
 
     private func rebuild() {
-        // Claude Code is always on screen; the other scenarios are random.
-        var fs = Array(Self.factories.enumerated().filter { $0.offset != 2 }.map { $0.element }.shuffled().prefix(count - 1))
+        // Claude Code is always on screen, and (from 2 panes up) one terminal sits idle.
+        let special = count >= 2 ? 2 : 1
+        var fs = Array(Self.factories.enumerated().filter { $0.offset != 2 }.map { $0.element }.shuffled().prefix(count - special))
         fs.insert(Self.factories[2], at: Int.random(in: 0...fs.count))
+        if count >= 2 { fs.insert({ IdleScenario() }, at: Int.random(in: 0...fs.count)) }
         let ts = Theme.defaults.shuffled()
         let projs = Pool.projects.shuffled()
         panes = (0..<count).map { i in

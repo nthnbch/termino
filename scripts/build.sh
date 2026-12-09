@@ -46,12 +46,13 @@ build_app() {
   local app="$OUT/Termino.app"
   rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
   for a in arm64 x86_64; do
-    swiftc -O -wmo -swift-version 5 -target "$a-apple-$TARGET_OS" -module-name Termino \
-      "${CORE[@]}" Sources/App/main.swift -framework AppKit -framework IOKit -o "$OUT/Termino-$a"
+    swiftc -Osize -wmo -swift-version 5 -target "$a-apple-$TARGET_OS" -module-name Termino \
+      "${CORE[@]}" Sources/App/main.swift -framework AppKit -framework IOKit -Xlinker -dead_strip -o "$OUT/Termino-$a"
   done
   lipo -create "$OUT/Termino-arm64" "$OUT/Termino-x86_64" -output "$app/Contents/MacOS/Termino"
   cp "$OUT/Termino.icns" "$app/Contents/Resources/"
   plist "Termino" "dev.termino.app" "Termino" "<key>NSPrincipalClass</key><string>NSApplication</string>" "APPL" > "$app/Contents/Info.plist"
+  strip -x "$app/Contents/MacOS/Termino"
   codesign --force --sign - "$app" >/dev/null
   echo "Built $app"
 }
@@ -60,7 +61,7 @@ build_saver() {
   local sv="$OUT/Termino.saver"
   rm -rf "$sv"; mkdir -p "$sv/Contents/MacOS" "$sv/Contents/Resources"
   for a in arm64 x86_64; do
-    swiftc -O -wmo -swift-version 5 -target "$a-apple-$TARGET_OS" -module-name TerminoSaver -parse-as-library \
+    swiftc -Osize -wmo -swift-version 5 -target "$a-apple-$TARGET_OS" -module-name TerminoSaver -parse-as-library \
       -emit-library -Xlinker -bundle "${CORE[@]}" Sources/Saver/TerminoSaverView.swift \
       -framework AppKit -framework ScreenSaver -o "$OUT/TerminoSaver-$a"
   done
@@ -68,6 +69,7 @@ build_saver() {
   cp "$OUT/Termino.icns" "$sv/Contents/Resources/"
   cp "$OUT/icon.png" "$sv/Contents/Resources/thumbnail.png"
   plist "Termino" "dev.termino.saver" "Termino" "<key>NSPrincipalClass</key><string>TerminoSaverView</string>" "BNDL" > "$sv/Contents/Info.plist"
+  strip -x "$sv/Contents/MacOS/Termino"
   codesign --force --sign - "$sv" >/dev/null
   echo "Built $sv"
 }
