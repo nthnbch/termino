@@ -210,7 +210,7 @@ final class TerminoEngine {
         bounds = b
         let base: CGFloat = [1: 16, 2: 15, 3: 14, 4: 14, 5: 13, 6: 13][count] ?? 14
         s = max(0.3, min(1.7, b.width / 1500))
-        fontSize = max(4, (base * s).rounded())
+        fontSize = max(4, (base * s * 0.88).rounded())
         font = NSFont(name: "Menlo-Regular", size: fontSize) ?? NSFont.userFixedPitchFont(ofSize: fontSize)!
         boldFont = NSFont(name: "Menlo-Bold", size: fontSize) ?? font
         titleFont = NSFont.systemFont(ofSize: max(4, (fontSize * 0.85).rounded()))
