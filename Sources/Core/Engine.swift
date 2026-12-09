@@ -4,7 +4,7 @@ import AppKit
 
 final class Pane {
     let scenario: ScenarioBase
-    let theme: Theme
+    var theme: Theme
     var lines: [Line] = []
     var proc = "-zsh"
     var frame = CGRect.zero
@@ -156,6 +156,8 @@ final class TerminoEngine {
     private var titleH: CGFloat = 28
     private var s: CGFloat = 1
     private var focus = 0
+    private var rowFr: [CGFloat] = []
+    private var colFr: [[CGFloat]] = []
     private var focusTimer = rd(15...40)
     private var blinkOn = true
     private var blinkTimer = 0.0
@@ -180,8 +182,10 @@ final class TerminoEngine {
     func shuffle() { rebuild() }
 
     private func rebuild() {
-        let fs = Self.factories.shuffled()
-        let ts = Theme.all.shuffled()
+        // Claude Code is always on screen; the other scenarios are random.
+        var fs = Array(Self.factories.enumerated().filter { $0.offset != 2 }.map { $0.element }.shuffled().prefix(count - 1))
+        fs.insert(Self.factories[2], at: Int.random(in: 0...fs.count))
+        let ts = Theme.defaults.shuffled()
         let projs = Pool.projects.shuffled()
         panes = (0..<count).map { i in
             let sc = fs[i % fs.count]()
@@ -189,6 +193,8 @@ final class TerminoEngine {
             return Pane(scenario: sc, theme: ts[i % ts.count])
         }
         focus = 0
+        rowFr = Array(repeating: 1.0 / CGFloat(rowCounts.count), count: rowCounts.count)
+        colFr = rowCounts.map { Array(repeating: 1.0 / CGFloat($0), count: $0) }
         layout(bounds)
         for p in panes { p.warmUp(rd(40...90)) }
         panes.forEach { $0.dirty = true }
@@ -219,14 +225,16 @@ final class TerminoEngine {
         titleH = (fontSize * 2).rounded()
 
         let rc = rowCounts
-        let rowHt = b.height / CGFloat(rc.count)
         var idx = 0
+        var y = b.minY
         for (r, n) in rc.enumerated() {
-            let w = b.width / CGFloat(n)
+            let h = r == rc.count - 1 ? b.maxY - y : (b.height * rowFr[r]).rounded()
+            var x = b.minX
             for c in 0..<n {
+                let w = c == n - 1 ? b.maxX - x : (b.width * colFr[r][c]).rounded()
                 let p = panes[idx]
-                p.frame = CGRect(x: (b.minX + w * CGFloat(c)).rounded(), y: (b.minY + rowHt * CGFloat(r)).rounded(),
-                                 width: w.rounded(), height: rowHt.rounded())
+                p.frame = CGRect(x: x, y: y, width: w, height: h)
+                x += w
                 let padX = 8 * s
                 p.cols = max(10, Int((p.frame.width - padX * 2) / charW))
                 p.rows = max(3, Int((p.frame.height - titleH - 8 * s) / rowH))
@@ -235,7 +243,73 @@ final class TerminoEngine {
                 p.dirty = true
                 idx += 1
             }
+            y += h
         }
+    }
+
+    // MARK: Interaction (resize dividers, per-pane colors)
+
+    enum Divider { case row(Int), col(Int, Int) }
+
+    func dividers() -> [(rect: CGRect, divider: Divider, vertical: Bool)] {
+        var out: [(CGRect, Divider, Bool)] = []
+        let rc = rowCounts
+        var idx = 0
+        for (r, n) in rc.enumerated() {
+            for c in 0..<n {
+                let f = panes[idx].frame
+                if c < n - 1 { out.append((CGRect(x: f.maxX - 4, y: f.minY, width: 8, height: f.height), .col(r, c), true)) }
+                if c == 0, r < rc.count - 1 { out.append((CGRect(x: bounds.minX, y: f.maxY - 4, width: bounds.width, height: 8), .row(r), false)) }
+                idx += 1
+            }
+        }
+        return out
+    }
+
+    func divider(at p: CGPoint) -> Divider? {
+        // column dividers win at crossings
+        let all = dividers()
+        return (all.first { $0.vertical && $0.rect.contains(p) } ?? all.first { $0.rect.contains(p) })?.divider
+    }
+
+    func drag(_ d: Divider, to p: CGPoint) {
+        let minF: CGFloat = 0.12
+        switch d {
+        case .row(let i):
+            let start = rowFr[0..<i].reduce(0, +)
+            let total = rowFr[i] + rowFr[i + 1]
+            let v = max(minF, min(total - minF, (p.y - bounds.minY) / bounds.height - start))
+            rowFr[i] = v; rowFr[i + 1] = total - v
+        case .col(let r, let i):
+            let start = colFr[r][0..<i].reduce(0, +)
+            let total = colFr[r][i] + colFr[r][i + 1]
+            let v = max(minF, min(total - minF, (p.x - bounds.minX) / bounds.width - start))
+            colFr[r][i] = v; colFr[r][i + 1] = total - v
+        }
+        layout(bounds)
+    }
+
+    func resetSizes() {
+        rowFr = Array(repeating: 1.0 / CGFloat(rowCounts.count), count: rowCounts.count)
+        colFr = rowCounts.map { Array(repeating: 1.0 / CGFloat($0), count: $0) }
+        layout(bounds)
+    }
+
+    func paneIndex(at p: CGPoint) -> Int? { panes.firstIndex { $0.frame.contains(p) } }
+
+    /// Index of the pane whose "⋯" button is under the point.
+    func menuButton(at p: CGPoint) -> Int? {
+        panes.firstIndex { pane in
+            let f = pane.frame
+            return CGRect(x: f.maxX - 36 * s, y: f.minY, width: 36 * s, height: titleH).contains(p)
+        }
+    }
+
+    func setTheme(_ i: Int, _ t: Theme) {
+        guard panes.indices.contains(i) else { return }
+        panes[i].theme = t
+        panes[i].resetAttrs()
+        panes[i].dirty = true
     }
 
     /// Advances the simulation; returns rectangles that need repainting.

@@ -21,6 +21,7 @@ final class TerminoView: NSView {
         super.setFrameSize(newSize)
         engine.layout(bounds)
         needsDisplay = true
+        window?.invalidateCursorRects(for: self)
     }
 
     override func viewDidMoveToWindow() {
@@ -43,8 +44,68 @@ final class TerminoView: NSView {
 
     override func draw(_ dirtyRect: NSRect) { engine.draw(dirtyRect) }
 
+    // MARK: Mouse: drag dividers to resize, click "⋯" or right-click to pick a color
+
+    private var dragging: TerminoEngine.Divider?
+
+    override func resetCursorRects() {
+        for d in engine.dividers() { addCursorRect(d.rect, cursor: d.vertical ? .resizeLeftRight : .resizeUpDown) }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        if let d = engine.divider(at: p) {
+            dragging = d
+            if event.clickCount == 2 { engine.resetSizes(); needsDisplay = true; window?.invalidateCursorRects(for: self) }
+        } else if let i = engine.menuButton(at: p) {
+            showColorMenu(i, event)
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let d = dragging else { return }
+        engine.drag(d, to: convert(event.locationInWindow, from: nil))
+        needsDisplay = true
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        dragging = nil
+        window?.invalidateCursorRects(for: self)
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        if let i = engine.paneIndex(at: convert(event.locationInWindow, from: nil)) { showColorMenu(i, event) }
+    }
+
+    private func showColorMenu(_ pane: Int, _ event: NSEvent) {
+        let m = NSMenu()
+        let h = NSMenuItem(title: "Terminal color", action: nil, keyEquivalent: "")
+        h.isEnabled = false
+        m.addItem(h)
+        let current = engine.panes[pane].theme.name
+        for (i, t) in Theme.all.enumerated() {
+            let it = NSMenuItem(title: t.name, action: #selector(pickColor(_:)), keyEquivalent: "")
+            it.target = self
+            it.tag = pane * 100 + i
+            it.state = t.name == current ? .on : .off
+            let img = NSImage(size: NSSize(width: 14, height: 14))
+            img.lockFocus()
+            t.bg.setFill(); NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: 14, height: 14), xRadius: 3, yRadius: 3).fill()
+            t.fg.setFill(); NSBezierPath.fill(NSRect(x: 3, y: 5, width: 8, height: 2))
+            img.unlockFocus()
+            it.image = img
+            m.addItem(it)
+        }
+        NSMenu.popUpContextMenu(m, with: event, for: self)
+    }
+
+    @objc private func pickColor(_ item: NSMenuItem) {
+        engine.setTheme(item.tag / 100, Theme.all[item.tag % 100])
+    }
+
     func setCount(_ n: Int) {
         engine.setCount(n)
+        window?.invalidateCursorRects(for: self)
         UserDefaults.standard.set(n, forKey: "panes")
         needsDisplay = true
     }
@@ -52,6 +113,7 @@ final class TerminoView: NSView {
     func shuffle() {
         engine.shuffle()
         needsDisplay = true
+        window?.invalidateCursorRects(for: self)
     }
 
     override func keyDown(with event: NSEvent) {

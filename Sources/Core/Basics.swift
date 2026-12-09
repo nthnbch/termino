@@ -178,19 +178,24 @@ struct Theme {
         }
     }
 
-    static let all: [Theme] = [
+    /// Sober themes used by default (black and blue-ish).
+    static let defaults: [Theme] = [
+        Theme("Pro", bg: 0x000000, fg: 0xd0d0d0),
+        Theme("Midnight", bg: 0x0e1117, fg: 0xc9d1d9),
+        Theme("Charcoal", bg: 0x3a3b3f, fg: 0xe2e2e2),
         Theme("Slate", bg: 0x4a5f85, fg: 0xe8ecf4),
         Theme("Cobalt", bg: 0x2c4f8f, fg: 0xf0f4ff),
-        Theme("Charcoal", bg: 0x3a3b3f, fg: 0xe2e2e2),
-        Theme("Midnight", bg: 0x0e1117, fg: 0xc9d1d9),
-        Theme("Forest", bg: 0x12261c, fg: 0xcfe8d5),
-        Theme("Plum", bg: 0x2b1e3a, fg: 0xe6dcf2),
+        Theme("Navy", bg: 0x14213d, fg: 0xdbe4f5),
         Theme("Nord", bg: 0x2e3440, fg: 0xd8dee9),
+    ]
+
+    /// Everything available from the per-terminal color menu.
+    static let all: [Theme] = defaults + [
         Theme("Dracula", bg: 0x282a36, fg: 0xf8f8f2),
         Theme("Gruvbox", bg: 0x282828, fg: 0xebdbb2),
         Theme("Solarized", bg: 0x002b36, fg: 0x93a1a1),
+        Theme("Forest", bg: 0x12261c, fg: 0xcfe8d5),
+        Theme("Plum", bg: 0x2b1e3a, fg: 0xe6dcf2),
         Theme("Amber", bg: 0x2b1d12, fg: 0xf0d9b5),
-        Theme("Pro", bg: 0x000000, fg: 0xd0d0d0),
-        Theme("Paper", bg: 0xfdf6e3, fg: 0x586e75, light: true),
     ]
 }

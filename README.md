@@ -9,10 +9,11 @@ Launch it full screen and look productive. It also installs as a **screen saver*
 ## Features
 
 - 1–6 terminals at once (`⌘1`…`⌘6`), laid out like iTerm2 split panes
-- 10 different scenarios, 13 color themes, each pane distinct
+- 10 different scenarios (one pane is always Claude Code), sober default themes (blacks and blues), each pane distinct
+- Drag the dividers to resize panes (double-click a divider to reset); click the `⋯` button or right-click a pane to pick its color (13 themes)
 - Believable output: human typing rhythm, occasional typos, spinners, progress bars, stack traces, diffs, real timestamps — no Matrix rain
 - Panes start already "busy", the focus moves between panes, cursors blink
-- Very light: pure AppKit, no dependencies, ~30 fps, only repaints panes that changed, pauses when hidden
+- Very light (about 5–10% of one core and ~110 MB RAM with 6 panes on Apple silicon): pure AppKit, no dependencies, ~30 fps, only repaints panes that changed, pauses when hidden
 - Keeps the Mac awake while running (toggle in the View menu)
 - Screen saver with a configurable number of terminals
 
