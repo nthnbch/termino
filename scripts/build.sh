@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-1.2.0}"
+VERSION="${VERSION:-1.2.1}"
 OUT=build
 CORE=(Sources/Core/*.swift)
 TARGET_OS="macos12.0"
