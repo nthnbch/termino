@@ -102,9 +102,56 @@ final class CustomScenario: ScenarioBase {
         return r
     }
 
-    override func next(at: Date) -> [Act] {
+    // MARK: Log replay (files without any "$" line)
+
+    private var order: [String] = []
+    private var cursor = 0
+    private static let timeRegexes: [(NSRegularExpression, String)] = [
+        ("\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}", "yyyy-MM-dd{sep}HH:mm:ss"),
+        ("\\d{2}/[A-Z][a-z]{2}/\\d{4}:\\d{2}:\\d{2}:\\d{2}", "dd/MMM/yyyy:HH:mm:ss"),
+        ("\\b\\d{2}:\\d{2}:\\d{2}\\b", "HH:mm:ss"),
+    ].map { (try! NSRegularExpression(pattern: $0.0), $0.1) }
+
+    /// Rewrites timestamps so a replayed log always looks live.
+    private func refreshTimes(_ line: String, _ b: B) -> String {
+        var r = line
+        for (re, format) in Self.timeRegexes {
+            let ns = r as NSString
+            for m in re.matches(in: r, range: NSRange(location: 0, length: ns.length)).reversed() {
+                let old = ns.substring(with: m.range)
+                let sep = old.count > 10 && old.dropFirst(10).first == "T" ? "'T'" : " "
+                r = (r as NSString).replacingCharacters(in: m.range, with: b.f(format.replacingOccurrences(of: "{sep}", with: sep)))
+            }
+        }
+        return r
+    }
+
+    /// Plays the log in endless chunks: continues where it stopped, and reshuffles short logs
+    /// on every pass so a handful of lines never visibly loops.
+    private func replay(_ at: Date) -> [Act] {
         var b = B(at)
-        var gap = hasCmd ? 0.02...0.12 : 0.1...0.8
+        let outs = items.compactMap { item -> String? in if case .out(let s) = item { return s }; return nil }
+        guard !outs.isEmpty else { return [Act(.nop, 5)] }
+        var gap = 0.1...0.8
+        for case .gap(let g) in items { gap = g }
+        for _ in 0..<ri(15...40) {
+            if cursor >= order.count {
+                order = outs.count < 30 && !order.isEmpty ? outs.shuffled() : outs
+                cursor = 0
+            }
+            var line = fill(order[cursor], b)
+            cursor += 1
+            line = refreshTimes(line, b)
+            b.add(line, rd(gap))
+            if chance(0.04) { b.wait(rd(1...4)) }
+        }
+        return b.acts
+    }
+
+    override func next(at: Date) -> [Act] {
+        if !hasCmd { return replay(at) }
+        var b = B(at)
+        var gap = 0.02...0.12
         for it in items {
             switch it {
             case .cmd(let c):

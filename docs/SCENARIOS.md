@@ -18,7 +18,7 @@ GET /api/items 200 {ms}ms  anything else is output
 @clear                     clear the screen
 ```
 
-- Without any `$` line, the file is replayed as a log (a real log works great), looping forever. Use a long one.
+- Without any `$` line, the file is replayed as a log (a real log works great). It plays in endless chunks, timestamps (`2026-12-09 10:02:11`, `10:02:11`, nginx style) are rewritten to the current time, and short logs (under 30 lines) are reshuffled on every pass so they never visibly loop.
 - ANSI colors: write `\e[32mgreen\e[0m`.
 - Placeholders replaced on every run: `{time}` `{date}` `{iso}` `{uuid}` `{hex8}` `{n}` `{pid}` `{ms}`.
 - After the last line a prompt is shown for a few seconds, then the script starts over.

@@ -97,7 +97,7 @@ final class ClaudeScenario: ScenarioBase {
         b.add(org("╭" + String(repeating: "─", count: w) + "╮"), 0.02)
         for r in rows {
             let inner = pad(" " + r, w - 1)
-            let extra = max(0, w - 1 - visibleWidth(" " + r))
+            let extra = max(0, w - 1 - visibleWidth(r))
             _ = inner
             b.add("\(org("│")) \(r)\(String(repeating: " ", count: extra))\(org("│"))", 0.02)
         }
