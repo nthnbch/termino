@@ -161,6 +161,8 @@ final class TerminoEngine {
     private var focusTimer = rd(15...40)
     private var blinkOn = true
     private var blinkTimer = 0.0
+    /// Simulation speed multiplier (1 = normal). Scales how fast the fake terminals "live".
+    var speed = 1.0
 
     static let factories: [() -> ScenarioBase] = [
         { ShellScenario() }, { NodeScenario() }, { ClaudeScenario() }, { OpenCodeScenario() }, { PythonScenario() },
@@ -337,7 +339,7 @@ final class TerminoEngine {
             panes[focus].dirty = true
         }
         for p in panes {
-            p.tick(dt)
+            p.tick(dt * speed)
             if p.dirty { rects.append(p.frame); p.dirty = false }
         }
         return rects

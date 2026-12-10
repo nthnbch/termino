@@ -32,6 +32,12 @@ private let strings: [String: [String]] = [
     "errArchive": ["The downloaded archive is invalid.", "L'archive téléchargée est invalide.", "Das heruntergeladene Archiv ist ungültig.", "El archivo descargado no es válido.", "L'archivio scaricato non è valido."],
     "errDownload": ["Download failed.", "Échec du téléchargement.", "Download fehlgeschlagen.", "Error en la descarga.", "Download non riuscito."],
     "errWrite": ["Termino can't write to %@. Update manually from the release page.", "Termino ne peut pas écrire dans %@. Mettez à jour manuellement depuis la page de la version.", "Termino kann nicht in %@ schreiben. Bitte manuell über die Release-Seite aktualisieren.", "Termino no puede escribir en %@. Actualiza manualmente desde la página de la versión.", "Termino non può scrivere in %@. Aggiorna manualmente dalla pagina della release."],
+    "speed": ["Speed", "Vitesse", "Geschwindigkeit", "Velocidad", "Velocità"],
+    "speedVerySlow": ["Very Slow", "Très lent", "Sehr langsam", "Muy lento", "Molto lento"],
+    "speedSlow": ["Slow", "Lent", "Langsam", "Lento", "Lento"],
+    "speedNormal": ["Normal", "Normal", "Normal", "Normal", "Normale"],
+    "speedFast": ["Fast", "Rapide", "Schnell", "Rápido", "Veloce"],
+    "repo": ["Source code on GitHub", "Code source sur GitHub", "Quellcode auf GitHub", "Código fuente en GitHub", "Codice sorgente su GitHub"],
     "openScenarios": ["Open Scenarios Folder", "Ouvrir le dossier des scénarios", "Szenarien-Ordner öffnen", "Abrir carpeta de escenarios", "Apri cartella scenari"],
     "saverCount": ["Number of terminals:", "Nombre de terminaux :", "Anzahl der Terminals:", "Número de terminales:", "Numero di terminali:"],
 ]

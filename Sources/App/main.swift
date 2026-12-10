@@ -141,11 +141,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     let defaults = UserDefaults.standard
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        defaults.register(defaults: ["panes": 6, "keepAwake": true])
+        defaults.register(defaults: ["panes": 6, "keepAwake": true, "speed": 1.0])
         var count = defaults.integer(forKey: "panes")
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--panes"), i + 1 < args.count, let c = Int(args[i + 1]) { count = c }
         view = TerminoView(count: count)
+        view.engine.speed = defaults.double(forKey: "speed")
 
         window = NSWindow(contentRect: view.frame, styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
@@ -190,6 +191,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc func chooseCount(_ sender: NSMenuItem) { view.setCount(sender.tag) }
     @objc func shuffle(_ sender: Any?) { view.shuffle() }
+    @objc func chooseSpeed(_ sender: NSMenuItem) {
+        let v = Double(sender.tag) / 100
+        view.engine.speed = v
+        defaults.set(v, forKey: "speed")
+    }
+    @objc func showAbout(_ sender: Any?) {
+        let url = "https://github.com/\(Updater.repo)"
+        let credits = NSMutableAttributedString(string: L("repo"), attributes: [
+            .link: URL(string: url)!, .font: NSFont.systemFont(ofSize: 12),
+        ])
+        credits.addAttribute(.paragraphStyle, value: { let p = NSMutableParagraphStyle(); p.alignment = .center; return p }(),
+                             range: NSRange(location: 0, length: credits.length))
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+    }
     @objc func checkNow(_ sender: Any?) { checkForUpdates(userInitiated: true) }
     @objc func toggleAutoUpdate(_ sender: NSMenuItem) {
         defaults.set(!defaults.bool(forKey: "autoUpdate"), forKey: "autoUpdate")
@@ -266,6 +281,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(chooseSpeed(_:)) { item.state = item.tag == Int((view.engine.speed * 100).rounded()) ? .on : .off }
         if item.action == #selector(chooseCount(_:)) { item.state = item.tag == view.engine.count ? .on : .off }
         if item.action == #selector(toggleAutoUpdate(_:)) { item.state = defaults.bool(forKey: "autoUpdate") ? .on : .off }
         if item.action == #selector(toggleAwake(_:)) { item.state = assertion != 0 ? .on : .off }
@@ -282,7 +298,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return m
         }
         let app = submenu("Termino")
-        app.addItem(withTitle: L("about"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let ab = NSMenuItem(title: L("about"), action: #selector(showAbout(_:)), keyEquivalent: "")
+        ab.target = self; app.addItem(ab)
         let up = NSMenuItem(title: L("checkUpdates"), action: #selector(checkNow(_:)), keyEquivalent: "")
         up.target = self; app.addItem(up)
         let au = NSMenuItem(title: L("checkAuto"), action: #selector(toggleAutoUpdate(_:)), keyEquivalent: "")
@@ -299,6 +316,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             v.addItem(it)
         }
         v.addItem(.separator())
+        let sp = NSMenuItem(title: L("speed"), action: nil, keyEquivalent: "")
+        let spm = NSMenu(title: L("speed")); sp.submenu = spm
+        for (k, t) in [("speedVerySlow", 25), ("speedSlow", 50), ("speedNormal", 100), ("speedFast", 200)] {
+            let it = NSMenuItem(title: L(k), action: #selector(chooseSpeed(_:)), keyEquivalent: "")
+            it.tag = t; it.target = self; spm.addItem(it)
+        }
+        v.addItem(sp)
         let sh = NSMenuItem(title: L("shuffle"), action: #selector(shuffle(_:)), keyEquivalent: "r")
         sh.target = self; v.addItem(sh)
         let os = NSMenuItem(title: L("openScenarios"), action: #selector(openScenarios(_:)), keyEquivalent: "")
