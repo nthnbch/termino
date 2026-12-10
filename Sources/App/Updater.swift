@@ -42,7 +42,7 @@ final class Updater {
             if let err = err { return done(.failure(err)) }
             guard let data = data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let tag = json["tag_name"] as? String else {
-                return done(.failure(UpdateError("Could not read the latest release from GitHub.")))
+                return done(.failure(UpdateError(L("errRead"))))
             }
             let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
             guard isNewer(version, than: currentVersion) else { return done(.success(nil)) }
@@ -51,7 +51,7 @@ final class Updater {
                 assets.first { $0["name"] as? String == name }.flatMap { ($0["browser_download_url"] as? String).flatMap(URL.init) }
             }
             guard let app = url("Termino-app.zip") else {
-                return done(.failure(UpdateError("Release \(version) has no Termino-app.zip attached.")))
+                return done(.failure(UpdateError(L("errAsset", version))))
             }
             let page = (json["html_url"] as? String).flatMap(URL.init) ?? URL(string: "https://github.com/\(repo)/releases")!
             done(.success(ReleaseInfo(version: version, appURL: app, saverURL: url("Termino-saver.zip"),
@@ -61,7 +61,7 @@ final class Updater {
 
     private static func download(_ url: URL, unzipInto dir: URL, expecting name: String, _ done: @escaping (Result<URL, Error>) -> Void) {
         URLSession.shared.downloadTask(with: url) { tmp, _, err in
-            guard let tmp = tmp else { return done(.failure(err ?? UpdateError("Download failed."))) }
+            guard let tmp = tmp else { return done(.failure(err ?? UpdateError(L("errDownload")))) }
             let zip = dir.appendingPathComponent(name + ".zip")
             do {
                 try FileManager.default.moveItem(at: tmp, to: zip)
@@ -71,7 +71,7 @@ final class Updater {
                 try p.run(); p.waitUntilExit()
                 let out = dir.appendingPathComponent(name)
                 guard p.terminationStatus == 0, FileManager.default.fileExists(atPath: out.path) else {
-                    return done(.failure(UpdateError("The downloaded archive is invalid.")))
+                    return done(.failure(UpdateError(L("errArchive"))))
                 }
                 done(.success(out))
             } catch { done(.failure(error)) }
@@ -83,7 +83,7 @@ final class Updater {
         let dest = Bundle.main.bundlePath
         let parent = (dest as NSString).deletingLastPathComponent
         guard FileManager.default.isWritableFile(atPath: parent) else {
-            return done(UpdateError("Termino can't write to \(parent). Update manually from the release page."))
+            return done(UpdateError(L("errWrite", parent)))
         }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("termino-update-\(UUID().uuidString)")
         do { try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) } catch { return done(error) }

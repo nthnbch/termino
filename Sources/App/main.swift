@@ -84,7 +84,7 @@ final class TerminoView: NSView {
 
     private func showColorMenu(_ pane: Int, _ event: NSEvent) {
         let m = NSMenu()
-        let h = NSMenuItem(title: "Terminal color", action: nil, keyEquivalent: "")
+        let h = NSMenuItem(title: L("termColor"), action: nil, keyEquivalent: "")
         h.isEnabled = false
         m.addItem(h)
         let current = engine.panes[pane].theme.name
@@ -201,17 +201,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             DispatchQueue.main.async {
                 switch result {
                 case .failure(let e):
-                    if userInitiated { self.alert("Couldn't check for updates", e.localizedDescription) }
+                    if userInitiated { self.alert(L("checkFailed"), e.localizedDescription) }
                 case .success(nil):
-                    if userInitiated { self.alert("You're up to date", "Termino \(Updater.currentVersion) is the latest version.") }
+                    if userInitiated { self.alert(L("upToDateT"), L("upToDateM", Updater.currentVersion)) }
                 case .success(let r?):
                     if autoInstall { self.install(r); return }
                     let a = NSAlert()
-                    a.messageText = "Termino \(r.version) is available"
-                    a.informativeText = "You have \(Updater.currentVersion).\n\n" + String(r.notes.prefix(400))
-                    a.addButton(withTitle: "Update & Restart")
-                    a.addButton(withTitle: "Later")
-                    a.addButton(withTitle: "Release Page")
+                    a.messageText = L("available", r.version)
+                    a.informativeText = L("youHave", Updater.currentVersion) + "\n\n" + String(r.notes.prefix(400))
+                    a.addButton(withTitle: L("updateRestart"))
+                    a.addButton(withTitle: L("later"))
+                    a.addButton(withTitle: L("releasePage"))
                     switch a.runModal() {
                     case .alertFirstButtonReturn: self.install(r)
                     case .alertThirdButtonReturn: NSWorkspace.shared.open(r.page)
@@ -223,12 +223,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func install(_ r: ReleaseInfo) {
-        window.title = "Termino — updating to \(r.version)…"
+        window.title = L("updating", r.version)
         Updater.install(r) { err in
             DispatchQueue.main.async {
                 if let err = err {
                     self.window.title = "Termino"
-                    self.alert("Update failed", err.localizedDescription)
+                    self.alert(L("updateFailed"), err.localizedDescription)
                 } else {
                     NSApp.terminate(nil)
                 }
@@ -277,29 +277,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return m
         }
         let app = submenu("Termino")
-        app.addItem(withTitle: "About Termino", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
-        let up = NSMenuItem(title: "Check for Updates…", action: #selector(checkNow(_:)), keyEquivalent: "")
+        app.addItem(withTitle: L("about"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let up = NSMenuItem(title: L("checkUpdates"), action: #selector(checkNow(_:)), keyEquivalent: "")
         up.target = self; app.addItem(up)
-        let au = NSMenuItem(title: "Check Automatically", action: #selector(toggleAutoUpdate(_:)), keyEquivalent: "")
+        let au = NSMenuItem(title: L("checkAuto"), action: #selector(toggleAutoUpdate(_:)), keyEquivalent: "")
         au.target = self; app.addItem(au)
         app.addItem(.separator())
-        app.addItem(withTitle: "Hide Termino", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: L("hide"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(.separator())
-        app.addItem(withTitle: "Quit Termino", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: L("quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
-        let v = submenu("View")
+        let v = submenu(L("view"))
         for n in 1...6 {
-            let it = NSMenuItem(title: n == 1 ? "1 Terminal" : "\(n) Terminals", action: #selector(chooseCount(_:)), keyEquivalent: "\(n)")
+            let it = NSMenuItem(title: n == 1 ? L("oneTerm") : L("nTerms", n), action: #selector(chooseCount(_:)), keyEquivalent: "\(n)")
             it.tag = n; it.target = self
             v.addItem(it)
         }
         v.addItem(.separator())
-        let sh = NSMenuItem(title: "Shuffle Scenes", action: #selector(shuffle(_:)), keyEquivalent: "r")
+        let sh = NSMenuItem(title: L("shuffle"), action: #selector(shuffle(_:)), keyEquivalent: "r")
         sh.target = self; v.addItem(sh)
-        let aw = NSMenuItem(title: "Keep Mac Awake", action: #selector(toggleAwake(_:)), keyEquivalent: "")
+        let aw = NSMenuItem(title: L("awake"), action: #selector(toggleAwake(_:)), keyEquivalent: "")
         aw.target = self; v.addItem(aw)
         v.addItem(.separator())
-        let fs = NSMenuItem(title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+        let fs = NSMenuItem(title: L("fullscreen"), action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
         fs.keyEquivalentModifierMask = [.control, .command]
         v.addItem(fs)
         NSApp.mainMenu = main

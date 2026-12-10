@@ -68,7 +68,7 @@ public final class TerminoSaverView: ScreenSaverView {
     public override var configureSheet: NSWindow? {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 320, height: 130),
                          styleMask: [.titled], backing: .buffered, defer: false)
-        let label = NSTextField(labelWithString: "Number of terminals:")
+        let label = NSTextField(labelWithString: L("saverCount"))
         label.frame = NSRect(x: 20, y: 78, width: 160, height: 20)
         let pop = NSPopUpButton(frame: NSRect(x: 190, y: 74, width: 110, height: 26), pullsDown: false)
         pop.addItems(withTitles: (1...6).map { "\($0)" })
