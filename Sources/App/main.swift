@@ -243,6 +243,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         a.runModal()
     }
 
+    @objc func openScenarios(_ sender: Any?) {
+        CustomScenario.prepareFolder()
+        NSWorkspace.shared.open(URL(fileURLWithPath: CustomScenario.folder))
+    }
+
     @objc func toggleAwake(_ sender: NSMenuItem) {
         let on = assertion == 0
         setAwake(on)
@@ -296,6 +301,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         v.addItem(.separator())
         let sh = NSMenuItem(title: L("shuffle"), action: #selector(shuffle(_:)), keyEquivalent: "r")
         sh.target = self; v.addItem(sh)
+        let os = NSMenuItem(title: L("openScenarios"), action: #selector(openScenarios(_:)), keyEquivalent: "")
+        os.target = self; v.addItem(os)
         let aw = NSMenuItem(title: L("awake"), action: #selector(toggleAwake(_:)), keyEquivalent: "")
         aw.target = self; v.addItem(aw)
         v.addItem(.separator())

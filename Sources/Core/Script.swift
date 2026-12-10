@@ -85,6 +85,7 @@ struct B {
 class ScenarioBase {
     var cols = 80
     var proj = pick(Pool.projects)
+    var projLocked = false
     func next(at: Date) -> [Act] { [] }
 }
 

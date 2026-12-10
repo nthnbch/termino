@@ -184,14 +184,19 @@ final class TerminoEngine {
     private func rebuild() {
         // Claude Code is always on screen, and (from 2 panes up) one terminal sits idle.
         let special = count >= 2 ? 2 : 1
-        var fs = Array(Self.factories.enumerated().filter { $0.offset != 2 }.map { $0.element }.shuffled().prefix(count - special))
+        let free = count - special
+        let customs = CustomScenario.loadAll().shuffled()
+        let nCustom = customs.isEmpty ? 0 : min(customs.count, max(1, (free + 1) / 2), free)
+        let builtin = Self.factories.enumerated().filter { $0.offset != 2 }.map { $0.element }.shuffled()
+        var fs = Array(customs.prefix(nCustom)) + Array(builtin.prefix(free - nCustom))
+        fs.shuffle()
         fs.insert(Self.factories[2], at: Int.random(in: 0...fs.count))
         if count >= 2 { fs.insert({ IdleScenario() }, at: Int.random(in: 0...fs.count)) }
         let ts = Theme.defaults.shuffled()
         let projs = Pool.projects.shuffled()
         panes = (0..<count).map { i in
             let sc = fs[i % fs.count]()
-            sc.proj = projs[i % projs.count]
+            if !sc.projLocked { sc.proj = projs[i % projs.count] }
             return Pane(scenario: sc, theme: ts[i % ts.count])
         }
         focus = 0
