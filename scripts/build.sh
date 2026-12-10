@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="1.0.0"
+VERSION="${VERSION:-1.1.0}"
 OUT=build
 CORE=(Sources/Core/*.swift)
 TARGET_OS="macos12.0"
@@ -47,7 +47,7 @@ build_app() {
   rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
   for a in arm64 x86_64; do
     swiftc -Osize -wmo -swift-version 5 -target "$a-apple-$TARGET_OS" -module-name Termino \
-      "${CORE[@]}" Sources/App/main.swift -framework AppKit -framework IOKit -Xlinker -dead_strip -o "$OUT/Termino-$a"
+      "${CORE[@]}" Sources/App/Updater.swift Sources/App/main.swift -framework AppKit -framework IOKit -Xlinker -dead_strip -o "$OUT/Termino-$a"
   done
   lipo -create "$OUT/Termino-arm64" "$OUT/Termino-x86_64" -output "$app/Contents/MacOS/Termino"
   cp "$OUT/Termino.icns" "$app/Contents/Resources/"

@@ -15,6 +15,7 @@ Launch it full screen and look productive. It also installs as a **screen saver*
 - Panes start already "busy", the focus moves between panes, cursors blink
 - Very light (about 5–10% of one core and ~110 MB RAM with 6 panes on Apple silicon): pure AppKit, no dependencies, ~30 fps, only repaints panes that changed, pauses when hidden
 - Keeps the Mac awake while running (toggle in the View menu)
+- Built-in updater: checks GitHub Releases (at most once a day, or via *Termino → Check for Updates…*), downloads the new build, replaces the app and relaunches (also refreshes the screen saver if installed). Only github.com is contacted; turn it off with *Check Automatically*
 - Screen saver with a configurable number of terminals
 
 ## Build

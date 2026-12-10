@@ -162,6 +162,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         window.makeFirstResponder(view)
 
         buildMenu()
+        defaults.register(defaults: ["autoUpdate": true])
+        if args.contains("--auto-update") {
+            checkForUpdates(userInitiated: false, autoInstall: true)
+        } else if defaults.bool(forKey: "autoUpdate"),
+                  Date().timeIntervalSince(defaults.object(forKey: "lastUpdateCheck") as? Date ?? .distantPast) > 86_400 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { self.checkForUpdates(userInitiated: false) }
+        }
         setAwake(defaults.bool(forKey: "keepAwake"))
         NSApp.activate(ignoringOtherApps: true)
 
@@ -183,6 +190,59 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc func chooseCount(_ sender: NSMenuItem) { view.setCount(sender.tag) }
     @objc func shuffle(_ sender: Any?) { view.shuffle() }
+    @objc func checkNow(_ sender: Any?) { checkForUpdates(userInitiated: true) }
+    @objc func toggleAutoUpdate(_ sender: NSMenuItem) {
+        defaults.set(!defaults.bool(forKey: "autoUpdate"), forKey: "autoUpdate")
+    }
+
+    func checkForUpdates(userInitiated: Bool, autoInstall: Bool = false) {
+        defaults.set(Date(), forKey: "lastUpdateCheck")
+        Updater.fetchLatest { result in
+            DispatchQueue.main.async {
+                switch result {
+                case .failure(let e):
+                    if userInitiated { self.alert("Couldn't check for updates", e.localizedDescription) }
+                case .success(nil):
+                    if userInitiated { self.alert("You're up to date", "Termino \(Updater.currentVersion) is the latest version.") }
+                case .success(let r?):
+                    if autoInstall { self.install(r); return }
+                    let a = NSAlert()
+                    a.messageText = "Termino \(r.version) is available"
+                    a.informativeText = "You have \(Updater.currentVersion).\n\n" + String(r.notes.prefix(400))
+                    a.addButton(withTitle: "Update & Restart")
+                    a.addButton(withTitle: "Later")
+                    a.addButton(withTitle: "Release Page")
+                    switch a.runModal() {
+                    case .alertFirstButtonReturn: self.install(r)
+                    case .alertThirdButtonReturn: NSWorkspace.shared.open(r.page)
+                    default: break
+                    }
+                }
+            }
+        }
+    }
+
+    private func install(_ r: ReleaseInfo) {
+        window.title = "Termino — updating to \(r.version)…"
+        Updater.install(r) { err in
+            DispatchQueue.main.async {
+                if let err = err {
+                    self.window.title = "Termino"
+                    self.alert("Update failed", err.localizedDescription)
+                } else {
+                    NSApp.terminate(nil)
+                }
+            }
+        }
+    }
+
+    private func alert(_ title: String, _ text: String) {
+        let a = NSAlert()
+        a.messageText = title
+        a.informativeText = text
+        a.runModal()
+    }
+
     @objc func toggleAwake(_ sender: NSMenuItem) {
         let on = assertion == 0
         setAwake(on)
@@ -202,6 +262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(chooseCount(_:)) { item.state = item.tag == view.engine.count ? .on : .off }
+        if item.action == #selector(toggleAutoUpdate(_:)) { item.state = defaults.bool(forKey: "autoUpdate") ? .on : .off }
         if item.action == #selector(toggleAwake(_:)) { item.state = assertion != 0 ? .on : .off }
         return true
     }
@@ -217,6 +278,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         let app = submenu("Termino")
         app.addItem(withTitle: "About Termino", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let up = NSMenuItem(title: "Check for Updates…", action: #selector(checkNow(_:)), keyEquivalent: "")
+        up.target = self; app.addItem(up)
+        let au = NSMenuItem(title: "Check Automatically", action: #selector(toggleAutoUpdate(_:)), keyEquivalent: "")
+        au.target = self; app.addItem(au)
         app.addItem(.separator())
         app.addItem(withTitle: "Hide Termino", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(.separator())
